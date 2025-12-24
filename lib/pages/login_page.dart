@@ -43,7 +43,7 @@ class _LoginPageState extends State<LoginPage> {
     return null;
   }
 
-  // Login function
+  // Login function - UPDATED
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -55,28 +55,40 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
 
     try {
-      print('Attempting login with: ${_emailController.text.trim()}');
+      print('🔵 Attempting login with: ${_emailController.text.trim()}');
 
       UserCredential userCredential = await _auth.signInWithEmailAndPassword(
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
 
-      print('Login successful! User ID: ${userCredential.user?.uid}');
+      print('✅ Login successful!');
+      print('   User ID: ${userCredential.user?.uid}');
+      print('   Email: ${userCredential.user?.email}');
 
       if (mounted) {
-        _showSuccess('Welcome back! Redirecting to dashboard...');
+        _showSuccess('Welcome back! Redirecting...');
+        // Wait briefly for auth state to propagate
+        await Future.delayed(const Duration(milliseconds: 300));
       }
 
-      // The AuthWrapper will automatically navigate to dashboard
+      // AuthWrapper will handle navigation automatically
+      // Don't set loading to false on success - let navigation happen
     } on FirebaseAuthException catch (e) {
-      print('Firebase Auth Error: ${e.code} - ${e.message}');
+      print('❌ Firebase Auth Error: ${e.code}');
+      print('   Message: ${e.message}');
       String message = _getAuthErrorMessage(e.code);
       _showError(message);
+
+      // Only reset loading on error
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     } catch (e) {
-      print('General Login Error: $e');
+      print('❌ General Login Error: $e');
       _showError('Network error. Please check your connection.');
-    } finally {
+
+      // Only reset loading on error
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -95,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
 
     try {
-      print('Attempting signup with: ${_emailController.text.trim()}');
+      print('🔵 Attempting signup with: ${_emailController.text.trim()}');
 
       // Create user
       UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
@@ -103,10 +115,10 @@ class _LoginPageState extends State<LoginPage> {
         password: _passwordController.text.trim(),
       );
 
-      print('Signup successful! User ID: ${userCredential.user?.uid}');
+      print('✅ Signup successful! User ID: ${userCredential.user?.uid}');
 
       // Store user data in Firestore
-      print('Creating user document in Firestore...');
+      print('📝 Creating user document in Firestore...');
       await _firestore.collection('users').doc(userCredential.user!.uid).set({
         'email': _emailController.text.trim(),
         'joinedAt': FieldValue.serverTimestamp(),
@@ -115,21 +127,26 @@ class _LoginPageState extends State<LoginPage> {
         'totalWatchTime': 0,
       });
 
-      print('User document created successfully!');
+      print('✅ User document created successfully!');
 
       if (mounted) {
-        _showSuccess('Account created! Redirecting to dashboard...');
+        _showSuccess('Account created! Redirecting...');
+        await Future.delayed(const Duration(milliseconds: 300));
       }
 
-      // The AuthWrapper will automatically navigate to dashboard
+      // AuthWrapper will handle navigation
     } on FirebaseAuthException catch (e) {
-      print('Firebase Auth Error: ${e.code} - ${e.message}');
+      print('❌ Firebase Auth Error: ${e.code} - ${e.message}');
       String message = _getAuthErrorMessage(e.code);
       _showError(message);
+
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     } catch (e) {
-      print('General Signup Error: $e');
+      print('❌ General Signup Error: $e');
       _showError('An error occurred. Please try again.');
-    } finally {
+
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -142,17 +159,20 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
 
     try {
-      print('Attempting anonymous login...');
+      print('🔵 Attempting anonymous login...');
       UserCredential userCredential = await _auth.signInAnonymously();
-      print('Anonymous login successful! User ID: ${userCredential.user?.uid}');
+      print('✅ Anonymous login successful! User ID: ${userCredential.user?.uid}');
 
       if (mounted) {
         _showSuccess('Continuing as guest...');
+        await Future.delayed(const Duration(milliseconds: 300));
       }
+
+      // AuthWrapper will handle navigation
     } catch (e) {
-      print('Anonymous login error: $e');
+      print('❌ Anonymous login error: $e');
       _showError('Guest login failed. Please try again.');
-    } finally {
+
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -207,7 +227,7 @@ class _LoginPageState extends State<LoginPage> {
         backgroundColor: Colors.green[700],
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 3),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
