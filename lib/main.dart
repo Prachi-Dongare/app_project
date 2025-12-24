@@ -8,9 +8,14 @@ import 'pages/dashboard_page.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    print('✅ Firebase initialized successfully');
+  } catch (e) {
+    print('❌ Firebase initialization error: $e');
+  }
 
   runApp(const MyApp());
 }
@@ -61,24 +66,74 @@ class AuthWrapper extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
+        // Debug logging
+        print('🔍 AuthWrapper State:');
+        print('   Connection: ${snapshot.connectionState}');
+        print('   Has Data: ${snapshot.hasData}');
+        print('   Has Error: ${snapshot.hasError}');
+        if (snapshot.hasData) {
+          print('   User: ${snapshot.data?.email}');
+          print('   UID: ${snapshot.data?.uid}');
+        }
+
+        // Handle errors
+        if (snapshot.hasError) {
+          print('❌ AuthWrapper Error: ${snapshot.error}');
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  const Text('Authentication Error'),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      '${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
         // Show loading while checking auth state
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
+          print('⏳ Waiting for auth state...');
+          return Scaffold(
             body: Center(
-              child: CircularProgressIndicator(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading...',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
 
         // If user is logged in, show dashboard
-        if (snapshot.hasData) {
+        if (snapshot.hasData && snapshot.data != null) {
+          print('✅ User authenticated - Showing Dashboard');
           return const DashboardPage();
         }
 
         // Otherwise show login page
+        print('ℹ️ No user - Showing Login Page');
         return const LoginPage();
       },
     );
   }
 }
-
